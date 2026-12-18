@@ -1,0 +1,16 @@
+{
+  "name": "Build Trạm — build iOS từ điện thoại",
+  "short_name": "Build Trạm",
+  "description": "Build .deb (Theos) và .ipa (Xcode) bằng GitHub Actions, ngay trên iPhone.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0a0b0d",
+  "theme_color": "#0a0b0d",
+  "orientation": "portrait",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

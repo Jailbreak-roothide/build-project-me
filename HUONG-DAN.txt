@@ -1,0 +1,123 @@
+BUILD TRẠM — build .deb / .ipa ngay trên iPhone
+================================================
+
+BẢN NÀY ĐÃ SỬA: đẩy source mới lên là repo sạch đúng như danh sách bạn đẩy.
+File cũ của bản trước (App/, Shared/, CallExt/, Tools/...) tự động bị xoá, không
+còn tình trạng XcodeGen / Theos gom cả file cũ lẫn mới rồi build lỗi.
+
+Phần được GIỮ LẠI khi dọn (không bao giờ bị xoá):
+  debs/  ·  Packages, Packages.gz, Packages.bz2  ·  Release, Release.gpg
+  CydiaIcon.png  ·  index.html  ·  sileo-featured.json  ·  LICENSE  ·  .git*
+
+ĐÂY LÀ BẢN WEB ĐÃ BUILD SẴN (static). Cách dùng:
+
+1) Đưa lên host tĩnh bất kỳ (Cloudflare Pages, Vercel, Netlify, hosting riêng, VPS...)
+   - Giải nén file zip này, trỏ web root vào thư mục vừa giải nén (có index.html).
+   - Không cần backend, không cần Node. Mọi request đi thẳng tới api.github.com.
+
+2) Trên iPhone: mở địa chỉ web bằng Safari
+   → nút Chia sẻ → "Thêm vào MH chính" → chạy như app, không có thanh địa chỉ.
+
+3) Tạo GitHub token (bắt buộc 2 quyền: repo + workflow)
+   https://github.com/settings/tokens/new?scopes=repo,workflow
+
+4) Trình tự trong app
+   Bước 1 "Kết nối": dán token, chọn repo, chọn nhánh
+   Bước 2 "Source": chọn file .zip / chọn thư mục / dán code → Đẩy lên repo
+   Bước 3 "Build": chọn mẫu workflow → "Ghi workflow vào repo" → "Bắt đầu build"
+   Xong: tab "Thành phẩm" → tải .deb/.ipa về Files → ký bằng ESign / TrollStore / Sideloadly
+
+LƯU Ý
+- Đẩy source = đồng bộ 1:1: file nào không có trong lần đẩy này sẽ bị xoá khỏi repo
+  (trừ danh sách giữ lại ở trên). Muốn giữ file nào thì cho nó vào danh sách đẩy.
+- Repo private: máy macOS của GitHub bị tính ×10 phút (2000 phút free ≈ 200 phút macOS/tháng).
+  Repo public thì miễn phí không giới hạn.
+- Server không có chứng chỉ của bạn nên chỉ ra .ipa KHÔNG dấu. Việc ký làm trên máy bạn.
+- Token chỉ lưu trong localStorage của trình duyệt bạn, không đi qua server trung gian.
+
+BẢN SỬA 2
+- Zip / thư mục có thư mục gốc: tự bỏ thư mục gốc, .github và Makefile về đúng chỗ.
+- Tự lọc __MACOSX, .DS_Store, ._*.
+- Đẩy source xong tự nạp lại workflow và chọn .yml của source.
+- .yml không có workflow_dispatch: tự theo dõi run do đẩy code (on: push).
+- Chỉ theo dõi run của đúng workflow vừa chọn.
+- File zip không giải nén được thì báo rõ, không bỏ qua im lặng.
+- Source không có workflow thì giữ lại zaka-build.yml.
+- Manifest dùng đường dẫn tương đối.
+
+BẢN SỬA 3
+- Đang có run chạy sẵn (vd do on: push) thì không gửi thêm lệnh build, chỉ theo dõi run đó.
+- Khi theo dõi, ưu tiên run đang chạy, bỏ qua run đã huỷ.
+
+BẢN SỬA 4
+- Mẫu workflow đổi macos-14 sang macos-15 (GitHub đã gỡ macos-14 từ 02/11/2026, job bị huỷ ngay với lỗi "configuration not supported").
+
+BẢN SỬA 5
+- Tab Build: nút "Xoá lịch sử" (xoá mọi build đã xong trên nhánh đang chọn) và dấu ✕ để xoá từng build.
+
+BẢN SỬA 6
+- Mẫu workflow: sửa lỗi bước Build thoát ngay ở 0 giây khi repo không có .xcworkspace (pipefail + ls).
+
+BẢN SỬA 7
+- Trạng thái build cập nhật thật: bỏ cache của GitHub API, làm mới mỗi 6 giây và ngay khi quay lại app.
+- Danh sách lịch sử tự cập nhật theo run đang theo dõi.
+- Chỉ bỏ qua lệnh build khi có run vừa tạo dưới 2 phút, run xếp hàng lâu hơn thì vẫn gửi build mới.
+- Thêm nút Huỷ build khi đang chạy hoặc xếp hàng.
+
+BẢN SỬA 8
+- Tab Source: công tắc "Tự tạo repo mới cho dự án" (mặc định bật). Tên repo tự lấy từ project.yml, Makefile (Theos), .xcodeproj hoặc tên zip/thư mục. Trùng tên repo có sẵn thì đẩy vào repo đó. Chọn private/public ngay tại đó.
+
+BẢN SỬA 9
+- Mẫu workflow "Tự động" tự QUÉT source rồi chọn cách build (cả khi file nằm trong thư mục con):
+    Makefile có Theos        → .deb (Theos, rootless / rootful theo công tắc)
+    project.yml              → tự chạy XcodeGen → .ipa
+    .xcodeproj/.xcworkspace  → .ipa
+    gradlew / build.gradle   → .apk (Ubuntu, debug đã ký sẵn, cài được ngay)
+  Có workflow riêng trong source (.github/workflows) thì app vẫn ưu tiên dùng workflow của bạn.
+- Tự chọn scheme của app chính (bỏ qua scheme extension / widget / test).
+- IPA: đếm .appex nhúng trong .app, báo lỗi nếu project có extension mà IPA không có cái nào; tên file <TênApp>-unsigned.ipa.
+- Thêm lựa chọn "Chỉ Android → .apk" và mẫu workflow APK.
+- Nạp zip / thư mục xong hiện thông báo "Phát hiện: ..." cho biết loại project nhận ra.
+- Lưu ý: Theos dùng công tắc rootless/rootful trừ khi Makefile tự đặt THEOS_PACKAGE_SCHEME.
+
+BẢN SỬA 10
+- Tab Kết nối: vuốt repo sang trái để XOÁ repo (hiện nền đỏ, vuốt quá ~90px rồi thả thì hiện hộp xác nhận).
+  Xoá là vĩnh viễn, không khôi phục được. Token cần quyền delete_repo
+  (classic: tick delete_repo; fine-grained: Administration → Read and write). Thiếu quyền thì app báo rõ.
+
+BẢN SỬA 11
+- Mẫu Theos: tự ép THEOS về Theos trên runner (Makefile ghi cứng THEOS=/var/mobile/theos sẽ không còn làm hỏng build).
+- Makefile tự đóng gói .ipa từ Applications/ (kiểu TrollStore): build rootful để đường dẫn đúng, gom cả .deb lẫn .ipa.
+- LƯU Ý: repo đã có workflow cũ (vd "Xcode IPA Build" của bản trước) thì chọn lại workflow ở mục
+  "Workflow dùng để build" sau khi bấm "Ghi workflow vào repo", nếu không app vẫn chạy workflow cũ.
+
+BẢN SỬA 12
+- Mẫu workflow: khi có nhiều Makefile Theos (vd Makefile gốc + prefs/Makefile) thì chọn Makefile ở gốc repo trước, để build đủ tweak + prefs thay vì chỉ build thư mục con.
+
+BẢN SỬA 13
+- "Ghi workflow vào repo": tự phát hiện và (sau khi xác nhận) xoá workflow MẪU CŨ của app này (Xcode IPA Build / iOS Build / Theos Tweak Build bản cũ) còn nằm trong repo, vì chúng không nhận ra Theos / XcodeGen nên build lỗi.
+- Sau khi ghi, chờ GitHub nhận workflow mới (tối đa ~10 giây) rồi tự chọn đúng nó — trước đây app có thể vẫn giữ workflow cũ đang chọn.
+- Tiêu đề hiện "v13" để biết đang chạy đúng bản (tránh bị trình duyệt giữ bản cũ).
+
+BẢN SỬA 14
+- Bấm "Bắt đầu build" mà workflow đang chọn là mẫu cũ (Xcode IPA Build / iOS Build / Theos Tweak Build): hỏi rồi tự thay bằng mẫu Tự động.
+- Không lấy được log trực tiếp thì hiện các thông báo lỗi (annotations) của job.
+
+BẢN SỬA 15
+- Chọn ipa/theos mà source là loại kia thì tự build theo loại tìm được. Không nhận ra project thì liệt kê file trong repo.
+- Ô log lấy đúng job bị lỗi. Workflow Smart Build bản cũ được đề nghị cập nhật khi bấm build.
+
+BẢN SỬA 16
+- Theos có app thì tự đóng gói thêm .ipa (ngoài .deb).
+
+BẢN SỬA 17
+- Đẩy source gửi ít request hơn nhiều, tránh bị GitHub chặn (secondary rate limit).
+
+BẢN SỬA 18
+- Nút "Build từ link": dán link repo GitHub công khai (có thể kèm /tree/nhánh) rồi build.
+
+BẢN SỬA 19
+- "Build từ link" chuyển thành tab Link, xếp chung hàng với Kết nối / Source / Build.
+
+BẢN SỬA 20
+- Đổi tên tab thành "Build bằng link".
