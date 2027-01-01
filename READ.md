@@ -1,5 +1,20 @@
 # Build Trạm — nhật ký sửa lỗi
 
+## v35
+- **Tính năng mới:** tab thứ 7 "Nguồn jinsb" (file mới `jinsb-source-tab.js`), đóng gói tweak jinsb (package.json
+  + tweak.js) thành một "source" (repo.json + packages/<id>-<version>.json, có sha256) rồi đăng lên GitHub Pages —
+  giống hệt cấu trúc các source jinsb có sẵn ngoài cộng đồng, dán thẳng link vào tab Sources của app jinsb.
+  - Nhập tên → tạo repo công khai + bật Pages (dùng chung luồng của tab Tạo web).
+  - Thêm tweak bằng 1 file .zip (quét mọi thư mục có cả package.json lẫn tweak.js, không giới hạn số tweak trong
+    1 zip, không phụ thuộc zip có thư mục gốc lồng hay không), hoặc dán tay package.json + tweak.js cho 1 tweak.
+  - Danh sách tweak trong nguồn, nút Sửa (nạp lại 2 ô dán) / Xoá từng tweak; sửa tên/mô tả nguồn; kiểm tra link.
+  - Tự kiểm tra `package.json`: `id` phải đúng định dạng bundle-id-like (chữ/số/chấm/gạch ngang), có `version`;
+    cảnh báo nếu `app` còn là placeholder kiểu `<...>` — lỗi này từng làm `tools/make_source.py` của jinsb fail.
+- **File đổi:** `jinsb-source-tab.js` (mới), `assets/index-fix34.js` (thêm tab `jsrc` vào mảng tab và khối render),
+  `index.html` (thêm thẻ script).
+- **Chưa kiểm tra:** chưa chạy với GitHub thật — mới kiểm tra cú pháp (`node --check`) và đọc lại luồng API so với
+  `repo-tab.js`/`site-tab.js` (dùng chung `window.__zapi`, `window.__zrepo.commit`, `window.__zsite.unzip/clean`).
+
 ## v34 (18/12/2026)
 - **Thêm (tab Tạo web):** đổi tên repo đang chọn ở tab Source/Build thì app tự cập nhật tên mới và tải lại; Đổi tên web (đổi luôn link); Xoá web (xoá repo, cần token có quyền xoá repo); Xoá hết file; danh sách web đã tạo có nút Mở / Xoá web; mục "Lịch sử đăng" (20 lần gần nhất) có nút Khôi phục về bản cũ.
 - **Sửa (tab Tạo web):** tải .zip hoặc nhiều file = thay toàn bộ web (file cũ bị xoá); ô code tự nạp lại index.html mới sau khi tải. 1 file .html chỉ thay index.html.
